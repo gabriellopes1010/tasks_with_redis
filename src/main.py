@@ -4,6 +4,7 @@ Module main
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from src.apps.category import resource as category
+from src.apps.tasks import resource as task
 from src.infrastructure.database.database_odm import init_db
 from src.log import get_logger
 
@@ -41,4 +42,5 @@ async def startup_event():
     # app.include_router(task.router)
 
     app.include_router(category.router)
+    app.include_router(task.router)
 

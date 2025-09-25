@@ -89,6 +89,7 @@ class CategoryFacade:
             category = await CategorySchema.get(category_id)
             if category is None:
                 logger.error("[Facade] category %s not found! (delete category)", category_id)
+                return CustomResponse.failure(message="Category not found with id: {}".format(category_id))
 
             await category.delete()
             return CustomResponse.success(message="category deleted with success: {}".format(category.name))

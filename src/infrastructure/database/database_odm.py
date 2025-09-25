@@ -18,6 +18,6 @@ async def init_db():
         database=client[settings.MONGO_DB],
         document_models=[
             "src.apps.core.models.category_model.CategorySchema",
-            # "src.apps.core.models.task_model"
+            "src.apps.core.models.task_model.TaskSchema"
         ]
     )
