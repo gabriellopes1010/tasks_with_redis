@@ -1,17 +1,86 @@
-import os
+"""
+Logging format and context filter
+"""
+
 import logging
+import os
 import sys
+from contextvars import ContextVar
+from typing import Optional
 
 import colorlog
 
-LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO").upper()
+LOG_LEVEL = os.getenv('LOG_LEVEL', 'INFO').upper()
 LOG_FORMAT = "%(log_color)s %(asctime)s - [%(levelname)s] - %(name)s - "\
-    "(%(filename)s).%(funcName)s(%(lineno)d) - C: %(ctx)s - M: %(message)s"
+    "(%(filename)s).%(funcName)s(%(lineno)d) - C: %(ctx)s - U: %(user)s - M: %(message)s"
+
+correlation_id: ContextVar[Optional[str]] = ContextVar('correlation_id', default='N/A')
+correlation_user: ContextVar[Optional[str]] = ContextVar('correlation_user', default='Anonymous')
+
+_configured_loggers = set()
+_root_handler_configured = False
+
+
+def set_context(context: Optional[str]) -> Optional[str]:
+    """
+    Set correlation context
+    :param context: Correlation ID
+    :return: Token for resetting context
+    """
+    if context is None:
+        context = 'N/A'
+    return correlation_id.set(context)
+
+
+def set_usercontext(context: Optional[str]) -> Optional[str]:
+    """
+    Set user context
+    :param context: User identifier
+    :return: Token for resetting context
+    """
+    if context is None:
+        context = 'Anonymous'
+    return correlation_user.set(context)
+
+
+def get_context() -> str:
+    """
+    Get correlation context
+    :return: Current correlation ID
+    """
+    return correlation_id.get()
+
+
+def get_usercontext() -> str:
+    """
+    Get user context
+    :return: Current user identifier
+    """
+    return correlation_user.get()
+
+
+def clear_context() -> None:
+    """
+    Clear all context variables
+    """
+    correlation_id.set('N/A')
+    correlation_user.set('Anonymous')
+
 
 class ContextFilter(logging.Filter):
     """
     Filter to add context information to log records
     """
+
+    def filter(self, record) -> bool:
+        """
+        Add context information to log record
+        :param record: Log record
+        :return: True to keep the record
+        """
+        record.user = correlation_user.get()
+        record.ctx = correlation_id.get()
+        return True
 
 
 def _get_log_level() -> int:
@@ -55,7 +124,7 @@ def _configure_root_handler() -> None:
     except Exception:
         # Fallback format without colors
         fallback_format = "%(asctime)s - [%(levelname)s] - %(name)s - "\
-            "(%(filename)s).%(funcName)s(%(lineno)d) - C: %(ctx)s - M: %(message)s"
+            "(%(filename)s).%(funcName)s(%(lineno)d) - C: %(ctx)s - U: %(user)s - M: %(message)s"
         formatter = logging.Formatter(fallback_format)
 
     stream_handler.setFormatter(formatter)

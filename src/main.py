@@ -3,7 +3,6 @@ Module main
 """
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from src.apps.tasks import resource as task
 from src.apps.category import resource as category
 from src.infrastructure.database.database_odm import init_db
 from src.log import get_logger
@@ -36,10 +35,10 @@ async def startup_event():
     """
     Events that will be executed when the application starts
     """
-    logger.info("Starting app and database.... %s", APP_NAME)
+    logger.info("Starting app and database.... %s")
     await init_db()
 
-    app.include_router(task.router)
+    # app.include_router(task.router)
 
     app.include_router(category.router)
 
